@@ -34,7 +34,9 @@ namespace utility::event
 	/**
 	 * @brief Mouse wheel event.
 	 *
-	 * Represents mouse wheel scroll with offset values.
+	 * Represents mouse wheel scroll with offset values. This is the desktop
+	 * input path; touch and pen are delivered through PointerEvent (see
+	 * docs/ARCHITECTURE.md).
 	 */
 	class MouseWheelEvent: public Event
 	{
