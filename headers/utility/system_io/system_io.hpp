@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <iostream>
 #include <map>
@@ -44,6 +45,10 @@ namespace utility
 	 * @class SystemIO
 	 * @brief The SystemIO class is an abstract base class for managing
 	 * file assets.
+	 *
+	 * @note Like add() and save(), create() follows a single-threaded contract:
+	 * it mutates the internal asset map and must not be called concurrently
+	 * with other mutating operations on the same instance.
 	 */
 	class SystemIO
 	{
@@ -161,6 +166,47 @@ namespace utility
 		}
 
 		/**
+		 * @brief Creates or replaces a managed file from raw bytes.
+		 * @param path The path to the file to create.
+		 * @param content The bytes to write.
+		 * @return A shared pointer to the created File, or nullptr on failure.
+		 *
+		 * Missing parent directories are created. The write is atomic: the
+		 * content is first written to a temporary file next to @p path and
+		 * then renamed over it, so a concurrent reader never observes a
+		 * partial file. A failed write removes the temporary file and leaves
+		 * an existing destination untouched, except where rename() cannot
+		 * replace a file (Windows), in which case the destination is removed
+		 * before the rename is retried.
+		 *
+		 * The new content is recorded in the asset map, so a following open()
+		 * or exists() observes it. Empty paths and empty content are rejected.
+		 */
+		virtual std::shared_ptr<utility::File>
+			create(const std::string &path,
+				   const std::vector<std::byte> &content) = 0;
+
+		/**
+		 * @brief Creates or replaces a managed file from raw bytes.
+		 * @param path The filesystem path to the file to create.
+		 * @param content The bytes to write.
+		 * @return A shared pointer to the created File, or nullptr on failure.
+		 */
+		std::shared_ptr<utility::File>
+			create(const std::filesystem::path &path,
+				   const std::vector<std::byte> &content)
+		{
+			return create(path.string(), content);
+		}
+
+		/**
+		 * @brief Returns the root directory this implementation may write to.
+		 * @return The writable root, or an empty path when writes are
+		 * unrestricted or unsupported.
+		 */
+		virtual const std::filesystem::path &getWritableRoot() const = 0;
+
+		/**
 		 * @brief Checks if an asset exists in the manager.
 		 * @param path The path to the asset.
 		 * @return True if the asset exists, false otherwise.
@@ -201,6 +247,29 @@ namespace utility
 		}
 
 		protected:
+		/**
+		 * @brief Normalizes a path for use as an asset map key.
+		 * @param path The path to normalize.
+		 * @return The lexically normalized path with generic separators.
+		 */
+		static std::string normalizePath(const std::string &path);
+
+		/**
+		 * @brief Writes content to a file atomically.
+		 * @param path The destination path.
+		 * @param content The bytes to write.
+		 * @return True on success, false otherwise.
+		 *
+		 * Creates missing parent directories, writes to `<path>.tmp`, flushes
+		 * and closes it, then renames it over @p path. On failure the
+		 * temporary file is removed and an existing destination is left
+		 * untouched. When rename-over is unsupported (Windows), the
+		 * destination is removed first and the rename retried; a failure in
+		 * that retry can therefore leave no destination.
+		 */
+		static bool writeFileAtomically(const std::filesystem::path &path,
+										const std::vector<std::byte> &content);
+
 		/**
 		 * @brief Map of loaded assets.
 		 *

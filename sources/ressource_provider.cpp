@@ -5,7 +5,10 @@
 ** ressource_provider
 */
 
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
+#include <vector>
 
 #include <utility/ressource_provider.hpp>
 
@@ -79,6 +82,100 @@ namespace utility
 	uint64_t RessourceProvider::version() const noexcept
 	{
 		return _version;
+	}
+
+	SystemIO &RessourceProvider::getSystemInterface() const noexcept
+	{
+		return _systemInterface;
+	}
+
+	const std::string &RessourceProvider::getBasePath() const noexcept
+	{
+		return _basePath;
+	}
+
+	std::string
+		RessourceProvider::resolveCachePath(const std::string &name) const
+	{
+		const std::filesystem::path &writableRoot =
+			_systemInterface.getWritableRoot();
+
+		if (writableRoot.empty() || name.empty()) {
+			return {};
+		}
+
+		const std::filesystem::path relativeName(name);
+
+		if (relativeName.is_absolute()) {
+			return {};
+		}
+
+		for (const auto &component: relativeName) {
+			if (component == "..") {
+				return {};
+			}
+		}
+
+		return (writableRoot / "evan" / relativeName)
+			.lexically_normal()
+			.generic_string();
+	}
+
+	std::shared_ptr<File>
+		RessourceProvider::createCacheFile(const std::string &name,
+										   const std::vector<std::byte> &bytes)
+	{
+		if (name.empty() || bytes.empty()) {
+			return nullptr;
+		}
+
+		const std::string path = resolveCachePath(name);
+
+		if (path.empty()) {
+			return nullptr;
+		}
+
+		return _systemInterface.create(path, bytes);
+	}
+
+	bool RessourceProvider::readCacheFile(const std::string &name,
+										  std::vector<std::byte> &out)
+	{
+		const std::string path = resolveCachePath(name);
+
+		if (path.empty()) {
+			return false;
+		}
+
+		// Cache files live on the machine filesystem, so they are read
+		// directly instead of through add(): on Android, add() only reads
+		// APK assets, and a direct read also keeps the blob out of the asset
+		// map.
+		std::ifstream file(path, std::ios::binary | std::ios::ate);
+
+		if (!file.is_open()) {
+			return false;
+		}
+
+		const std::streamsize fileSize = file.tellg();
+
+		if (fileSize < 0) {
+			return false;
+		}
+
+		out.resize(static_cast<size_t>(fileSize));
+		file.seekg(0, std::ios::beg);
+
+		if (!out.empty()) {
+			file.read(reinterpret_cast<char *>(out.data()), fileSize);
+
+			if (!file) {
+				out.clear();
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	uint32_t RessourceProvider::getShaderID(const std::string &shaderName) const

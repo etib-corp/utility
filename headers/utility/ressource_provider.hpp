@@ -1,6 +1,10 @@
+
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include <utility/system_io/file.hpp>
 #include <utility/system_io/system_io.hpp>
@@ -76,6 +80,52 @@ namespace utility
 		 * @brief Destructs the RessourceProvider object.
 		 */
 		~RessourceProvider() = default;
+
+		/**
+		 * @brief Returns the IO instance this provider loads assets through.
+		 * @return A reference to the SystemIO instance.
+		 */
+		[[nodiscard]] SystemIO &getSystemInterface() const noexcept;
+
+		/**
+		 * @brief Returns the asset base path.
+		 * @return The configured base path, or an empty string when unset.
+		 */
+		[[nodiscard]] const std::string &getBasePath() const noexcept;
+
+		/**
+		 * @brief Resolves a machine-owned file below
+		 * `<writableRoot>/evan/`.
+		 * @param name The cache file name, relative to the provider's cache
+		 * directory.
+		 * @return The resolved cache path, or an empty string when the SystemIO
+		 * has no writable root or @p name is empty or escapes the cache
+		 * directory.
+		 */
+		[[nodiscard]] std::string
+			resolveCachePath(const std::string &name) const;
+
+		/**
+		 * @brief Creates or replaces a cache file.
+		 * @param name The cache file name, relative to the provider's cache
+		 * directory.
+		 * @param bytes The bytes to write.
+		 * @return A shared pointer to the created File, or nullptr when the
+		 * name or the bytes are empty or the write fails.
+		 */
+		std::shared_ptr<File>
+			createCacheFile(const std::string &name,
+							const std::vector<std::byte> &bytes);
+
+		/**
+		 * @brief Reads a cache file without retaining it in the asset map.
+		 * @param name The cache file name, relative to the provider's cache
+		 * directory.
+		 * @param out Receives the file content on success.
+		 * @return True when the file was read, false otherwise.
+		 */
+		bool readCacheFile(const std::string &name,
+						   std::vector<std::byte> &out);
 
 		/**
 		 * @brief Retrieves a map of loaded materials.
