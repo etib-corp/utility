@@ -109,6 +109,19 @@ Asset and file helpers for desktop and Android.
 
 - `File` is an in-memory read/write buffer with a seek cursor. It stores
   content as a byte string; prefer it for in-memory asset manipulation.
+- `SystemIO::create(path, bytes)` writes a new (or replacing) file without a
+  prior `add()`. It creates missing parent directories, rejects empty paths and
+  empty content, records the new content in the asset map, and writes
+  atomically through `<path>.tmp` plus a rename. `save()` uses the same write
+  path. `create` follows the same single-threaded contract as `add`/`save`.
+- `SystemIO::getWritableRoot()` reports the directory an implementation may
+  write to. `DefaultSystemIO(writableRoot)` resolves relative write paths
+  against it (an empty root keeps them relative to the process working
+  directory). `AndroidSystemIO` still reads assets from the APK but only
+  writes under its writable root (the app's `filesDir` or `cacheDir`).
+- `RessourceProvider::resolveCachePath()` maps a name below
+  `<writableRoot>/evan/`, and `createCacheFile()` / `readCacheFile()` provide a
+  simple binary cache round-trip without retaining the blob in the asset map.
 
 ### `utility::logging`
 

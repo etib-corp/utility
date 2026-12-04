@@ -33,10 +33,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2026.2.1] - 2026-10-31
 
-## [Unreleased]
+## [2026.3.0] - 2026-12-03
 
 ### Added
 
+- FileSystem: `SystemIO::create(path, bytes)` (plus a
+  `std::filesystem::path` overload) and `SystemIO::getWritableRoot()`, so a
+  managed file can be created without a prior `add()`. `create()` creates
+  missing parent directories, rejects empty paths and empty content, updates
+  the asset map, and writes atomically through a temporary file and rename.
+- FileSystem: `DefaultSystemIO(writableRoot)` and
+  `AndroidSystemIO(assets, writableRoot)` resolve relative write paths against
+  a configurable root; `AndroidSystemIO` keeps reading assets from the APK but
+  only writes under its root. `RessourceProvider::getSystemInterface()`,
+  `getBasePath()`, `resolveCachePath()`, `createCacheFile()` and
+  `readCacheFile()` expose the minimum needed for a binary cache below
+  `<writableRoot>/evan/`.
 - Engine: `Engine::getDeltaTime()` (frame delta time, default 0) and a
   scissor/clip API — `utility::graphic::ScissorRect` plus
   `Engine::setScissor()` / `clearScissor()` / `getScissor()` — so time-based
@@ -74,6 +86,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **API change (breaking):** `SystemIO` gained the pure virtual `create()` and
+  `getWritableRoot()`, so out-of-tree subclasses must implement them.
+  `DefaultSystemIO`'s default constructor still compiles, and
+  `AndroidSystemIO` keeps its source-compatible one-argument form, but an
+  `AndroidSystemIO` without a writable root refuses every write.
+- `DefaultSystemIO::save()` and `AndroidSystemIO::save()` now use the same
+  atomic temporary-file-then-rename write path as `create()`; the Windows
+  remove-then-rename fallback is preserved.
 - **Behaviour change (breaking):** meshes are now stored in local (object)
   space. `Model::loadOBJ` no longer bakes the pose position into vertex
   positions, and `Text::updateMesh` no longer bakes the pose position or
