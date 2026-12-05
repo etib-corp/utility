@@ -76,6 +76,19 @@ namespace tests::utility
 
 				return it == _elementsIDs.end() ? 0 : it->second;
 			}
+
+			// Registers an empty material under `key` so model loading can be
+			// exercised without a default texture asset on disk.
+			uint32_t registerBareMaterial(const std::string &key)
+			{
+				const uint32_t id = getNextID();
+
+				_materials[id] =
+					std::make_shared<::utility::graphic::Material>();
+				_elementsIDs[key] = id;
+
+				return id;
+			}
 		};
 	}	 // namespace
 
@@ -205,6 +218,121 @@ namespace tests::utility
 		provider.onFontAtlasCreated("DejaVuSans_16", atlas);
 		EXPECT_EQ(provider.lookupID("DejaVuSans_16_material"), materialID);
 		EXPECT_GT(provider.version(), afterFirst);
+	}
+
+	namespace
+	{
+		constexpr const char *minimalObj = "v 0 0 0\n"
+										   "v 1 0 0\n"
+										   "v 0 1 0\n"
+										   "f 1 2 3\n";
+
+		std::shared_ptr<File> modelAsset(const std::string &path)
+		{
+			return std::make_shared<File>(path, std::string(minimalObj));
+		}
+
+		std::string testModelPath(const std::string &name)
+		{
+			return std::string(UTILITY_TEST_ASSETS_DIR) + "/models/" + name;
+		}
+	}	 // namespace
+
+	// Models used to be inserted into _models without recording their path in
+	// _elementsIDs, so every call reparsed the asset and registered another
+	// entry. Repeated loads must now reuse the cached model instead.
+	TEST_F(TestRessourceProvider, RepeatedLoadModelReusesCachedModel)
+	{
+		ExposedRessourceProvider provider(_systemIO);
+		provider.registerBareMaterial("model_material");
+
+		const std::string path		 = testModelPath("teddy.obj");
+		const uint64_t versionBefore = provider.version();
+
+		auto first = provider.loadModel(path, ::utility::graphic::PoseF(),
+										"model_material");
+		ASSERT_NE(first, nullptr);
+		ASSERT_EQ(provider.getModels().size(), 1u);
+		EXPECT_GT(provider.version(), versionBefore);
+
+		const uint64_t versionAfterLoad = provider.version();
+
+		for (int i = 0; i < 3; ++i) {
+			EXPECT_EQ(provider.loadModel(path, ::utility::graphic::PoseF(),
+										 "model_material"),
+					  first);
+		}
+
+		EXPECT_EQ(provider.getModels().size(), 1u);
+		EXPECT_EQ(provider.version(), versionAfterLoad);
+	}
+
+	TEST_F(TestRessourceProvider, RepeatedLoadModelFromAssetReusesCachedModel)
+	{
+		ExposedRessourceProvider provider(_systemIO);
+		provider.registerBareMaterial("model_material");
+
+		auto asset = modelAsset("cached.obj");
+
+		auto first = provider.loadModelFromAsset(
+			asset, ::utility::graphic::PoseF(), "model_material");
+		ASSERT_NE(first, nullptr);
+		ASSERT_EQ(provider.getModels().size(), 1u);
+
+		EXPECT_EQ(provider.loadModelFromAsset(
+					  asset, ::utility::graphic::PoseF(), "model_material"),
+				  first);
+		EXPECT_EQ(provider.getModels().size(), 1u);
+
+		// The typed overload must share the same cache entry for a path.
+		auto typedAsset = modelAsset("typed.obj");
+		auto typed		= provider.loadModelFromAsset(
+			 typedAsset, ::utility::graphic::Model::ModelType::OBJ,
+			 ::utility::graphic::PoseF(), "model_material");
+
+		ASSERT_NE(typed, nullptr);
+		ASSERT_EQ(provider.getModels().size(), 2u);
+		EXPECT_EQ(provider.loadModelFromAsset(typedAsset,
+											  ::utility::graphic::PoseF(),
+											  "model_material"),
+				  typed);
+		EXPECT_EQ(provider.getModels().size(), 2u);
+	}
+
+	TEST_F(TestRessourceProvider, RepeatedLoadObjReusesCachedModel)
+	{
+		ExposedRessourceProvider provider(_systemIO);
+		provider.registerBareMaterial("model_material");
+
+		const std::string path = testModelPath("teddy.obj");
+
+		auto first = provider.loadObj(path, ::utility::graphic::PoseF(),
+									  "model_material");
+		ASSERT_NE(first, nullptr);
+		ASSERT_EQ(provider.getModels().size(), 1u);
+
+		EXPECT_EQ(provider.loadObj(path, ::utility::graphic::PoseF(),
+								   "model_material"),
+				  first);
+		EXPECT_EQ(provider.getModels().size(), 1u);
+	}
+
+	TEST_F(TestRessourceProvider, RepeatedLoadObjFromAssetReusesCachedModel)
+	{
+		ExposedRessourceProvider provider(_systemIO);
+		provider.registerBareMaterial("model_material");
+
+		auto asset = modelAsset("cached.obj");
+
+		auto first = provider.loadObjFromAsset(
+			asset, ::utility::graphic::PoseF(), "model_material");
+		ASSERT_NE(first, nullptr);
+		ASSERT_EQ(provider.getModels().size(), 1u);
+
+		EXPECT_EQ(provider.loadObjFromAsset(asset, ::utility::graphic::PoseF(),
+											"model_material"),
+				  first);
+		EXPECT_EQ(provider.getModels().size(), 1u);
 	}
 
 	TEST_F(TestRessourceProvider, LogicalShaderNamesAreResolvable)
