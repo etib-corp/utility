@@ -69,9 +69,10 @@ namespace utility::graphic
 		 * This method returns the RenderableType enumeration value that
 		 * indicates the specific type of this renderable object. The
 		 * RenderableType can be used to identify whether the object is a model,
-		 * text, mesh, or any other defined renderable type. This information can
-		 * be useful for rendering systems to handle different types of renderable
-		 * objects appropriately based on their characteristics and requirements.
+		 * text, mesh, or any other defined renderable type. This information
+		 * can be useful for rendering systems to handle different types of
+		 * renderable objects appropriately based on their characteristics and
+		 * requirements.
 		 *
 		 * @return The RenderableType of this renderable object.
 		 */

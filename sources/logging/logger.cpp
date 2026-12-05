@@ -105,7 +105,7 @@ namespace utility::logging
 		char buffer[32];
 		std::size_t length =
 			std::strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", &local);
-		const int millis	= static_cast<int>(ms.count());
+		const int millis = static_cast<int>(ms.count());
 		buffer[length++] = '.';
 		buffer[length++] = static_cast<char>('0' + (millis / 100) % 10);
 		buffer[length++] = static_cast<char>('0' + (millis / 10) % 10);
@@ -120,8 +120,7 @@ namespace utility::logging
 		const char *envLevel = std::getenv("UTILITY_LOG_LEVEL");
 		if (envLevel != nullptr) {
 			_minLevel.store(
-				parseLevel(envLevel,
-						   _minLevel.load(std::memory_order_relaxed)),
+				parseLevel(envLevel, _minLevel.load(std::memory_order_relaxed)),
 				std::memory_order_relaxed);
 		}
 	}

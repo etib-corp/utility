@@ -49,8 +49,7 @@ namespace utility::math
 	 *
 	 * @tparam T Floating-point component type (e.g. `float` or `double`).
 	 */
-	template<CanBeVectorComponent T>
-	class Aabb
+	template<CanBeVectorComponent T> class Aabb
 	{
 		static_assert(
 			std::is_floating_point_v<T>,
@@ -181,8 +180,8 @@ namespace utility::math
 		 */
 		[[nodiscard]] T radius(void) const noexcept
 		{
-			return static_cast<T>(glm::length(
-				static_cast<const glm::vec<3, T> &>(halfSize())));
+			return static_cast<T>(
+				glm::length(static_cast<const glm::vec<3, T> &>(halfSize())));
 		}
 
 		/**
@@ -276,8 +275,8 @@ namespace utility::math
 		}
 
 		private:
-		Vector<T, 3> _min;	///< The minimum corner.
-		Vector<T, 3> _max;	///< The maximum corner.
+		Vector<T, 3> _min;	  ///< The minimum corner.
+		Vector<T, 3> _max;	  ///< The maximum corner.
 	};
 
 	/**
