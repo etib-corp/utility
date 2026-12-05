@@ -106,7 +106,10 @@ namespace utility
 
 		const std::filesystem::path relativeName(name);
 
-		if (relativeName.is_absolute()) {
+		// has_root_path() also rejects root-relative paths such as
+		// "/absolute.bin" on Windows, where is_absolute() is false without a
+		// drive letter.
+		if (relativeName.has_root_path()) {
 			return {};
 		}
 

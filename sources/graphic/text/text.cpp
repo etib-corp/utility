@@ -88,7 +88,8 @@ namespace utility::graphic
 
 	std::string Text::getMaterialName() const
 	{
-		return this->getFontFamily() + "_" + std::to_string(this->getFontSize()) + "_material";
+		return this->getFontFamily() + "_" + std::to_string(this->getFontSize())
+			+ "_material";
 	}
 
 	graphic::SizeF Text::getTextDimensions(void) const

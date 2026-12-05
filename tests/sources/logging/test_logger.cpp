@@ -295,8 +295,7 @@ TEST(StandardLoggerTest, LevelToString)
 TEST(StandardLoggerTest, TimestampFormat)
 {
 	const std::string timestamp = Logger::getTimestamp();
-	const std::regex pattern(
-		R"(^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$)");
+	const std::regex pattern(R"(^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$)");
 	EXPECT_TRUE(std::regex_match(timestamp, pattern)) << timestamp;
 }
 
@@ -461,8 +460,7 @@ TEST(LoggerTest, SuppressedMessageDoesNotAllocate)
 		g_allocationCount.load(std::memory_order_relaxed);
 	logger.debug() << "suppressed " << 42 << " times";
 	logger.info() << "suppressed too";
-	const std::size_t after =
-		g_allocationCount.load(std::memory_order_relaxed);
+	const std::size_t after = g_allocationCount.load(std::memory_order_relaxed);
 
 	EXPECT_EQ(before, after);
 	EXPECT_FALSE(logger.called);
@@ -476,8 +474,7 @@ TEST(LoggerTest, ActiveMessageAllocates)
 	const std::size_t before =
 		g_allocationCount.load(std::memory_order_relaxed);
 	logger.debug() << "active " << 42;
-	const std::size_t after =
-		g_allocationCount.load(std::memory_order_relaxed);
+	const std::size_t after = g_allocationCount.load(std::memory_order_relaxed);
 
 	EXPECT_GT(after, before);
 	EXPECT_TRUE(logger.called);
