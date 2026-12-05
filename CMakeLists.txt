@@ -90,6 +90,23 @@ if(NOT BUILD_DOCS_ONLY)
     set(FMT_OS_X_VERSION 10.15 CACHE STRING "" FORCE)
     FetchContent_MakeAvailable(fmt)
 
+    # fmt declares its public headers as paths relative to its own source
+    # directory, but install(TARGETS) resolves them against the project that
+    # installs the target. Make them absolute so the export installs them from
+    # the right place.
+    get_target_property(UTILITY_FMT_PUBLIC_HEADERS fmt PUBLIC_HEADER)
+    if(UTILITY_FMT_PUBLIC_HEADERS)
+        set(UTILITY_FMT_ABSOLUTE_HEADERS)
+        foreach(header IN LISTS UTILITY_FMT_PUBLIC_HEADERS)
+            if(NOT IS_ABSOLUTE "${header}")
+                set(header "${fmt_SOURCE_DIR}/${header}")
+            endif()
+            list(APPEND UTILITY_FMT_ABSOLUTE_HEADERS "${header}")
+        endforeach()
+        set_target_properties(fmt PROPERTIES
+            PUBLIC_HEADER "${UTILITY_FMT_ABSOLUTE_HEADERS}")
+    endif()
+
     # Disable building examples, tests, and utilities for OpenAL Soft.
     set(ALSOFT_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(ALSOFT_TESTS OFF CACHE BOOL "" FORCE)
@@ -171,12 +188,24 @@ if(NOT BUILD_DOCS_ONLY)
 
     # Install the PUBLIC dependency targets into the same export set so the
     # exported utility target's PUBLIC link dependencies resolve for consumers.
-    install(TARGETS ${PROJECT_NAME} glm glm-header-only tinyobjloader freetype fmt
+    install(TARGETS ${PROJECT_NAME} glm glm-header-only tinyobjloader freetype
         EXPORT ${PROJECT_NAME}Targets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
         INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    )
+
+    # fmt declares its headers through PUBLIC_HEADER, so exporting it requires an
+    # explicit destination. Its headers keep their fmt/ prefix so that
+    # #include <fmt/...> resolves from the installed tree.
+    install(TARGETS fmt
+        EXPORT ${PROJECT_NAME}Targets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/fmt
     )
 
     # OpenAL declares its public headers as a FILE_SET, which must be installed
