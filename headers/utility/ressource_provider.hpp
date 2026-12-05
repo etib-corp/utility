@@ -241,6 +241,10 @@ namespace utility
 		 * `getDefaultMaterialID()` / `getMeshMaterialID()` when that asset
 		 * cannot be loaded.
 		 *
+		 * @note Names registered for another resource kind (for example a
+		 * texture preloaded with `loadTexture()`) do not resolve here: the id
+		 * is only returned when it belongs to a material.
+		 *
 		 * @return The unique material ID associated with the given material
 		 * name, or 0 if the material name is not found.
 		 */
