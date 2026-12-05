@@ -25,6 +25,7 @@
 #include <memory>
 
 #include "utility/engine.hpp"
+#include "utility/event/text_input_request.hpp"
 #include "utility/graphic/scissor.hpp"
 
 namespace tests::utility
@@ -128,6 +129,23 @@ namespace tests::utility
 
 		EXPECT_EQ(first, same);
 		EXPECT_NE(first, other);
+	}
+
+	TEST_F(TestEngine, TextInputIsUnavailableByDefault)
+	{
+		StubEngine engine;
+
+		EXPECT_FALSE(engine.isTextInputAvailable());
+	}
+
+	TEST_F(TestEngine, DefaultTextInputRequestsAreNoOps)
+	{
+		StubEngine engine;
+
+		EXPECT_NO_THROW(engine.requestTextInput(
+			::utility::event::TextInputRequest { "hello", 5, 0 }));
+		EXPECT_NO_THROW(engine.cancelTextInput());
+		EXPECT_FALSE(engine.isTextInputAvailable());
 	}
 
 }	 // namespace tests::utility
