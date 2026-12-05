@@ -69,4 +69,17 @@ namespace utility
 		return _scissor;
 	}
 
+	void Engine::requestTextInput(const utility::event::TextInputRequest &)
+	{
+	}
+
+	void Engine::cancelTextInput(void)
+	{
+	}
+
+	bool Engine::isTextInputAvailable(void) const
+	{
+		return false;
+	}
+
 }	 // namespace utility
