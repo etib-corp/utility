@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -299,7 +300,70 @@ namespace tests::utility
 			}
 			return bytes;
 		}
+
+		// Minimal 1x1 RGBA PNG so stb_image registers a real texture.
+		std::vector<std::byte> onePixelPng(void)
+		{
+			const unsigned char encoded[] = {
+				0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00,
+				0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01,
+				0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+				0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41,
+				0x54, 0x78, 0xda, 0x63, 0xfc, 0xcf, 0xc0, 0x50, 0x0f, 0x00,
+				0x04, 0x85, 0x01, 0x80, 0x84, 0xa9, 0x8c, 0x21, 0x00, 0x00,
+				0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
+			};
+			std::vector<std::byte> bytes(sizeof(encoded));
+
+			std::memcpy(bytes.data(), encoded, sizeof(encoded));
+			return bytes;
+		}
 	}	 // namespace
+
+	// A texture preloaded with loadTexture() registers its path in the shared
+	// resource index. getMaterialID() must not report that texture id as a
+	// material, otherwise loadModelFromAsset() skips the image material and the
+	// model renders without an albedo texture.
+	TEST_F(TestRessourceProvider, TextureFirstModelResolvesImageMaterial)
+	{
+		const auto root	 = uniqueTempRoot();
+		const auto bytes = onePixelPng();
+
+		{
+			std::ofstream png(root / "texture.png", std::ios::binary);
+
+			ASSERT_TRUE(png.is_open());
+			png.write(reinterpret_cast<const char *>(bytes.data()),
+					  static_cast<std::streamsize>(bytes.size()));
+			ASSERT_TRUE(png.good());
+		}
+
+		DefaultSystemIO systemIO;
+		RessourceProvider provider(systemIO, root.generic_string());
+
+		ASSERT_NE(provider.loadTexture("texture.png"), nullptr);
+		EXPECT_EQ(provider.getMaterialID("texture.png"), 0u)
+			<< "a texture id must not be returned as a material id";
+
+		const std::string obj = "v 0 0 0\n"
+								"v 1 0 0\n"
+								"v 0 1 0\n"
+								"f 1 2 3\n";
+		auto model			  = provider.loadModelFromAsset(
+			   std::make_shared<File>("inline.obj", obj), graphic::PoseF(),
+			   "texture.png");
+
+		ASSERT_NE(model, nullptr);
+
+		const uint32_t imageMaterialID =
+			provider.getMaterialID("image_texture.png");
+
+		ASSERT_NE(imageMaterialID, 0u);
+		EXPECT_EQ(model->getMaterialID(), imageMaterialID);
+		EXPECT_EQ(provider.getMaterials().count(model->getMaterialID()), 1u);
+
+		std::filesystem::remove_all(root);
+	}
 
 	TEST_F(TestRessourceProvider, CachePathRequiresWritableRoot)
 	{
