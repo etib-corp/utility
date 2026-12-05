@@ -110,4 +110,5 @@ set(UTILITY_TEST_SOURCES
     sources/test_file.cpp
     sources/test_ressource_provider.cpp
     sources/test_singleton.cpp
+    sources/test_system_io.cpp
 )

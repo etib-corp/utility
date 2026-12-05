@@ -22,11 +22,13 @@
 
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "utility/system_io/system_io.hpp"
 
@@ -49,7 +51,17 @@ namespace utility
 	class DefaultSystemIO: public SystemIO
 	{
 		private:
+		std::filesystem::path _writableRoot;
 		std::unique_ptr<utility::logging::Logger> _logger;
+
+		/**
+		 * @brief Resolves a path against the writable root when it is
+		 * relative.
+		 * @param path The path to resolve.
+		 * @return The resolved path.
+		 */
+		std::filesystem::path
+			resolvePath(const std::filesystem::path &path) const;
 
 		protected:
 		/**
@@ -67,8 +79,12 @@ namespace utility
 		public:
 		/**
 		 * @brief Constructs a DefaultSystemIO.
+		 * @param writableRoot The root directory relative write paths resolve
+		 * against. When empty, relative paths are relative to the process
+		 * working directory.
 		 */
-		DefaultSystemIO();
+		explicit DefaultSystemIO(
+			const std::filesystem::path &writableRoot = {});
 
 		/**
 		 * @brief Default destructor for DefaultSystemIO.
@@ -76,9 +92,27 @@ namespace utility
 		~DefaultSystemIO() override;
 
 		using SystemIO::add;
+		using SystemIO::create;
 		using SystemIO::loadDirectory;
 		using SystemIO::remove;
 		using SystemIO::save;
+
+		/**
+		 * @brief Returns the configured writable root.
+		 * @return The writable root, or an empty path when unset.
+		 */
+		[[nodiscard]] const std::filesystem::path &
+			getWritableRoot() const override;
+
+		/**
+		 * @brief Creates or replaces a file atomically.
+		 * @param path The path to the file to create.
+		 * @param content The bytes to write.
+		 * @return A shared pointer to the created File, or nullptr on failure.
+		 */
+		std::shared_ptr<utility::File>
+			create(const std::string &path,
+				   const std::vector<std::byte> &content) override;
 
 		/**
 		 * @brief Loads assets from a directory.
@@ -109,6 +143,9 @@ namespace utility
 		 * @param newPath An optional new path to save the asset to. If not
 		 * provided, the asset will be saved to its original path.
 		 * @return True if the asset was saved successfully, false otherwise.
+		 *
+		 * The write is atomic and follows the same temporary-file-then-rename
+		 * strategy as create().
 		 */
 		bool save(const std::string &path,
 				  const std::string &newPath = "") override;

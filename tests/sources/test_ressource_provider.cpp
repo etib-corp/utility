@@ -1,6 +1,10 @@
 #include "test_ressource_provider.hpp"
 
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <filesystem>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -273,5 +277,85 @@ namespace tests::utility
 
 		EXPECT_TRUE(provider.getMaterials().empty());
 		EXPECT_EQ(provider.lookupID("mesh_material"), 0u);
+	}
+
+	namespace
+	{
+		std::filesystem::path uniqueTempRoot(void)
+		{
+			const auto suffix = std::to_string(
+				std::chrono::steady_clock::now().time_since_epoch().count());
+			const auto root = std::filesystem::temp_directory_path()
+				/ ("utility_provider_cache_" + suffix);
+			std::filesystem::create_directories(root);
+			return root;
+		}
+
+		std::vector<std::byte> bytesOf(const std::string &text)
+		{
+			std::vector<std::byte> bytes(text.size());
+			if (!text.empty()) {
+				std::memcpy(bytes.data(), text.data(), text.size());
+			}
+			return bytes;
+		}
+	}	 // namespace
+
+	TEST_F(TestRessourceProvider, CachePathRequiresWritableRoot)
+	{
+		EXPECT_TRUE(_provider.resolveCachePath("pipeline.bin").empty());
+		EXPECT_EQ(
+			_provider.createCacheFile("pipeline.bin", bytesOf("pipeline")),
+			nullptr);
+
+		std::vector<std::byte> out;
+		EXPECT_FALSE(_provider.readCacheFile("pipeline.bin", out));
+	}
+
+	TEST_F(TestRessourceProvider, CachePathResolvesBelowEvan)
+	{
+		const auto root = uniqueTempRoot();
+		DefaultSystemIO systemIO(root);
+		RessourceProvider provider(systemIO);
+
+		EXPECT_EQ(&provider.getSystemInterface(), &systemIO);
+		EXPECT_TRUE(provider.getBasePath().empty());
+		EXPECT_EQ(provider.resolveCachePath("pipeline.bin"),
+				  (root / "evan" / "pipeline.bin").generic_string());
+		EXPECT_TRUE(provider.resolveCachePath("").empty());
+		EXPECT_TRUE(provider.resolveCachePath("../escape.bin").empty());
+		EXPECT_TRUE(provider.resolveCachePath("/absolute.bin").empty());
+
+		std::filesystem::remove_all(root);
+	}
+
+	TEST_F(TestRessourceProvider, CacheFileRoundTrip)
+	{
+		const auto root = uniqueTempRoot();
+		DefaultSystemIO systemIO(root);
+		RessourceProvider provider(systemIO);
+		const auto bytes = bytesOf("pipeline-cache");
+
+		auto file = provider.createCacheFile("pipeline.bin", bytes);
+
+		ASSERT_NE(file, nullptr);
+		const std::filesystem::path cachePath = root / "evan" / "pipeline.bin";
+		EXPECT_TRUE(std::filesystem::exists(cachePath));
+
+		// Drop the entry recorded by createCacheFile so the read has to come
+		// from disk and must not leave a new entry behind.
+		systemIO.remove(cachePath, false);
+		ASSERT_FALSE(systemIO.exists(cachePath));
+
+		std::vector<std::byte> out;
+		ASSERT_TRUE(provider.readCacheFile("pipeline.bin", out));
+		ASSERT_EQ(out.size(), bytes.size());
+		EXPECT_EQ(std::memcmp(out.data(), bytes.data(), bytes.size()), 0);
+		EXPECT_FALSE(systemIO.exists(cachePath));
+
+		EXPECT_EQ(provider.createCacheFile("", bytes), nullptr);
+		EXPECT_EQ(provider.createCacheFile("empty.bin", {}), nullptr);
+
+		std::filesystem::remove_all(root);
 	}
 }	 // namespace tests::utility

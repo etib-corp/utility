@@ -22,23 +22,78 @@
 
 #include "utility/system_io/system_io.hpp"
 
-namespace
+#include <fstream>
+
+std::string utility::SystemIO::normalizePath(const std::string &path)
 {
-	std::string NormalizePath(const std::string &path)
-	{
-		return std::filesystem::path(path).lexically_normal().generic_string();
+	return std::filesystem::path(path).lexically_normal().generic_string();
+}
+
+bool utility::SystemIO::writeFileAtomically(
+	const std::filesystem::path &path, const std::vector<std::byte> &content)
+{
+	std::error_code error;
+	const std::filesystem::path parentPath = path.parent_path();
+
+	if (!parentPath.empty()) {
+		std::filesystem::create_directories(parentPath, error);
+		if (error) {
+			return false;
+		}
 	}
-}	 // namespace
+
+	std::filesystem::path temporaryPath = path;
+	temporaryPath += ".tmp";
+
+	{
+		std::ofstream file(temporaryPath, std::ios::binary | std::ios::trunc);
+
+		if (!file.is_open()) {
+			return false;
+		}
+
+		if (!content.empty()) {
+			file.write(reinterpret_cast<const char *>(content.data()),
+					   static_cast<std::streamsize>(content.size()));
+		}
+		file.flush();
+
+		if (!file) {
+			file.close();
+			std::error_code cleanupError;
+			std::filesystem::remove(temporaryPath, cleanupError);
+			return false;
+		}
+	}
+
+	std::filesystem::rename(temporaryPath, path, error);
+
+	if (error) {
+		// Windows does not replace an existing file with rename().
+		error.clear();
+		std::filesystem::remove(path, error);
+		error.clear();
+		std::filesystem::rename(temporaryPath, path, error);
+
+		if (error) {
+			std::error_code cleanupError;
+			std::filesystem::remove(temporaryPath, cleanupError);
+			return false;
+		}
+	}
+
+	return true;
+}
 
 bool utility::SystemIO::exists(const std::string &path) const
 {
-	return _assets.find(NormalizePath(path)) != _assets.end();
+	return _assets.find(normalizePath(path)) != _assets.end();
 }
 
 std::shared_ptr<utility::File>
 	utility::SystemIO::open(const std::string &path) const
 {
-	const auto it = _assets.find(NormalizePath(path));
+	const auto it = _assets.find(normalizePath(path));
 	if (it == _assets.end()) {
 		return nullptr;
 	}
