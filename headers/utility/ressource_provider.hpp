@@ -394,6 +394,10 @@ namespace utility
 		 * loaded model. If not specified, the default material will be used.
 		 *
 		 * @return A shared pointer to the loaded Model object.
+		 *
+		 * @note Models are cached by asset path. A repeated load for the same
+		 * path returns the model created by the first successful load, with
+		 * that load's pose and material.
 		 */
 		std::shared_ptr<graphic::Model> loadModel(
 			const std::string &path,
@@ -410,6 +414,10 @@ namespace utility
 		 * loaded model. If not specified, the default material will be used.
 		 *
 		 * @return A shared pointer to the loaded Model object.
+		 *
+		 * @note Models are cached by asset path. A repeated load for the same
+		 * path returns the model created by the first successful load, with
+		 * that load's pose and material.
 		 */
 		std::shared_ptr<graphic::Model> loadModelFromAsset(
 			std::shared_ptr<utility::File> modelAsset,
@@ -429,6 +437,10 @@ namespace utility
 		 * loaded model. If not specified, the default material will be used.
 		 *
 		 * @return A shared pointer to the loaded Model object.
+		 *
+		 * @note Models are cached by asset path. A repeated load for the same
+		 * path returns the model created by the first successful load, with
+		 * that load's pose and material.
 		 */
 		std::shared_ptr<graphic::Model> loadModelFromAsset(
 			std::shared_ptr<utility::File> modelAsset,
@@ -447,6 +459,10 @@ namespace utility
 		 *
 		 * @return A shared pointer to the loaded Model object representing the
 		 * OBJ model.
+		 *
+		 * @note Models are cached by asset path. A repeated load for the same
+		 * path returns the model created by the first successful load, with
+		 * that load's pose and material.
 		 */
 		std::shared_ptr<graphic::Model> loadObj(
 			const std::string &path,
@@ -465,6 +481,10 @@ namespace utility
 		 *
 		 * @return A shared pointer to the loaded Model object representing the
 		 * OBJ model.
+		 *
+		 * @note Models are cached by asset path. A repeated load for the same
+		 * path returns the model created by the first successful load, with
+		 * that load's pose and material.
 		 */
 		std::shared_ptr<graphic::Model> loadObjFromAsset(
 			std::shared_ptr<utility::File> modelAsset,
