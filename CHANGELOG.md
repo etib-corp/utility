@@ -33,7 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2026.2.1] - 2026-10-31
 
-## [2026.3.0] - 2026-12-03
+## [2026.3.0] - 2026-12-05
+
+## [Unreleased]
 
 ### Added
 

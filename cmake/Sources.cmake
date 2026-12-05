@@ -28,6 +28,7 @@ set(UTILITY_SOURCES
     sources/event/mouse_motion_event.cpp
     sources/event/mouse_wheel_event.cpp
     sources/event/palm_event.cpp
+    sources/event/pointer_event.cpp
     sources/event/quit_event.cpp
     sources/event/text_editing_event.cpp
     sources/event/text_input_event.cpp

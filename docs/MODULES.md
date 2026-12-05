@@ -98,8 +98,12 @@ Rendering-friendly data types.
 
 Event models for input and XR interactions.
 
-- Types: `Event`, `MouseMotionEvent`, `MouseButtonEvent`, keyboard and text
-  input events, and XR hand events.
+- Types: `Event`, `MouseMotionEvent`, `MouseButtonEvent`, `PointerEvent`,
+  keyboard and text input events, and XR hand events. `PointerEvent` carries
+  a stable pointer id, phase, device kind, surface position, pressure and
+  timestamp.
+- The pointer model, coordinate space and platform obligations are described
+  in [ARCHITECTURE.md](ARCHITECTURE.md#input-model).
 - Each concrete event exposes a `Factory` that produces either a base `Event`
   or a strongly typed instance.
 

@@ -28,6 +28,33 @@ graph TD
 - `utility::sound` contains audio buffers, sources, and decoders.
 - `utility::logging` contains logger interfaces and implementations.
 
+## Input Model
+
+`utility::event::PointerEvent` is the platform-neutral path for touch and pen
+input. Mouse events (`MouseMotionEvent`, `MouseButtonEvent`,
+`MouseWheelEvent`) remain the desktop contract; a platform may emit both
+families for the same physical device.
+
+- **Coordinates.** Pointer positions are surface pixels with the origin at the
+  top-left. Utility does not normalize for display density; the consumer
+  converts to density-independent units using a density scale obtained from
+  its host.
+- **Identity.** A `PointerEvent::PointerId` is stable for the duration of a
+  touch, so multi-touch consumers can track fingers independently. The id is
+  released after `PointerEvent::Phase::Up` or `PointerEvent::Phase::Cancel`.
+- **Focus loss.** A platform must emit exactly one
+  `PointerEvent::Phase::Cancel` for each pointer that is currently pressed
+  (last phase `Down` or `Move`) when the surface loses focus, and no further
+  events for that id until a new `Down`.
+- **Buttons.** `PointerEvent` carries no button identity. Mouse events remain
+  the button contract; a `PointerEvent` with `PointerEvent::Kind::Mouse` is
+  positional input only.
+
+Consumers that only handle mouse events are unaffected. Touch and pen
+consumers should handle `PointerEvent` and ignore any synthesized mouse
+events for the same input. When a platform emits both families, handle one
+path per physical input to avoid double processing.
+
 ## Layer Ownership
 
 Utility sits at the bottom of the dependency stack. Higher layers (engine, UI,
