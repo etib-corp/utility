@@ -35,7 +35,9 @@ namespace utility::event
 	/**
 	 * @brief Mouse motion event.
 	 *
-	 * Represents mouse movement with position.
+	 * Represents mouse movement with position. This is the desktop input
+	 * path; touch and pen are delivered through PointerEvent (see
+	 * docs/ARCHITECTURE.md).
 	 */
 	class MouseMotionEvent: public Event
 	{

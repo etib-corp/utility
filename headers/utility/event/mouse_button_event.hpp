@@ -37,6 +37,8 @@ namespace utility::event
 	 * @brief Mouse button event.
 	 *
 	 * Represents mouse button presses/releases with position and button states.
+	 * This is the desktop input path; touch and pen are delivered through
+	 * PointerEvent (see docs/ARCHITECTURE.md).
 	 */
 	class MouseButtonEvent: public Event
 	{
