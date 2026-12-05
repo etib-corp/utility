@@ -533,11 +533,7 @@ namespace utility
 			return nullptr;
 		}
 
-		auto id = getNextID();
-
-		_models[id] = loadModelFromAsset(modelAsset, pose, material);
-
-		return _models[id];
+		return loadModelFromAsset(modelAsset, pose, material);
 	}
 
 	std::shared_ptr<graphic::Model> RessourceProvider::loadModelFromAsset(
@@ -573,7 +569,8 @@ namespace utility
 			std::make_shared<graphic::Model>(modelAsset, pose, materialID);
 		auto id = getNextID();
 
-		_models[id] = model;
+		_models[id]						 = model;
+		_elementsIDs[modelAsset->path()] = id;
 
 		return _models[id];
 	}
@@ -604,7 +601,8 @@ namespace utility
 													  materialID);
 		auto id	   = getNextID();
 
-		_models[id] = model;
+		_models[id]						 = model;
+		_elementsIDs[modelAsset->path()] = id;
 
 		return _models[id];
 	}
@@ -630,22 +628,7 @@ namespace utility
 			return nullptr;
 		}
 
-		auto materialID = getMaterialID(resolvePath(material));
-
-		if (materialID == 0) {
-			getLogger().warning()
-				<< "Material not found: " << material
-				<< ". Using default material for model: " << modelAsset->path();
-			materialID = getDefaultMaterialID();
-		}
-
-		auto model = std::make_shared<graphic::Model>(
-			modelAsset, graphic::Model::ModelType::OBJ, pose, materialID);
-		auto id = getNextID();
-
-		_models[id] = model;
-
-		return _models[id];
+		return loadObjFromAsset(modelAsset, pose, material);
 	}
 
 	std::shared_ptr<graphic::Model> RessourceProvider::loadObjFromAsset(
@@ -673,7 +656,8 @@ namespace utility
 			modelAsset, graphic::Model::ModelType::OBJ, pose, materialID);
 		auto id = getNextID();
 
-		_models[id] = model;
+		_models[id]						 = model;
+		_elementsIDs[modelAsset->path()] = id;
 
 		return _models[id];
 	}
