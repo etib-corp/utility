@@ -96,6 +96,15 @@ if(NOT BUILD_DOCS_ONLY)
     set(ALSOFT_UTILS OFF CACHE BOOL "" FORCE)
     set(ALSOFT_INSTALL OFF CACHE BOOL "" FORCE)
 
+    # OpenAL Soft enables C++20 modules for MSVC 14.34+, but the Visual Studio
+    # generator does not build the module interfaces before the translation
+    # units importing them, failing with C2230/C2027. utility only uses
+    # OpenAL's C API and never imports its modules, so prefer the
+    # header/source implementation on MSVC to keep the build deterministic.
+    if(MSVC)
+        set(ALSOFT_ENABLE_MODULES OFF CACHE BOOL "" FORCE)
+    endif()
+
     # Build OpenAL as a static library on all platforms. This avoids shipping
     # a runtime DLL, so test executables can run without PATH manipulation
     # (e.g. on Windows where gtest discovery failed to locate OpenAL32.dll).
