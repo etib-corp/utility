@@ -8,6 +8,7 @@
 #include "utility/event/mouse_wheel_event.hpp"
 #include "utility/event/pointer_event.hpp"
 #include "utility/event/text_input_event.hpp"
+#include "utility/event/text_input_request.hpp"
 #include "utility/math/vector.hpp"
 
 using namespace utility::event;
@@ -147,6 +148,41 @@ TEST_F(TestEvent, TextInputFactory)
 	auto typed = factory.createTyped();
 	ASSERT_NE(typed, nullptr);
 	EXPECT_TRUE(typed->getText().empty());
+}
+
+TEST_F(TestEvent, TextInputRequestDefaults)
+{
+	TextInputRequest request;
+	EXPECT_TRUE(request.getText().empty());
+	EXPECT_EQ(request.getSelectionStart(), 0);
+	EXPECT_EQ(request.getSelectionLength(), 0);
+	EXPECT_EQ(request.getInputType(), TextInputRequest::InputType::Text);
+}
+
+TEST_F(TestEvent, TextInputRequestStoresConstructorValues)
+{
+	TextInputRequest request("value=12", 6, 2,
+							 TextInputRequest::InputType::Number);
+
+	EXPECT_EQ(request.getText(), "value=12");
+	EXPECT_EQ(request.getSelectionStart(), 6);
+	EXPECT_EQ(request.getSelectionLength(), 2);
+	EXPECT_EQ(request.getInputType(), TextInputRequest::InputType::Number);
+}
+
+TEST_F(TestEvent, TextInputRequestSetGetChaining)
+{
+	TextInputRequest request;
+	TextInputRequest &ref =
+		request.setText("line one\nline two")
+			.setSelection(0, 8)
+			.setInputType(TextInputRequest::InputType::Multiline);
+
+	EXPECT_EQ(&ref, &request);
+	EXPECT_EQ(request.getText(), "line one\nline two");
+	EXPECT_EQ(request.getSelectionStart(), 0);
+	EXPECT_EQ(request.getSelectionLength(), 8);
+	EXPECT_EQ(request.getInputType(), TextInputRequest::InputType::Multiline);
 }
 
 TEST_F(TestEvent, PointerDefaults)
