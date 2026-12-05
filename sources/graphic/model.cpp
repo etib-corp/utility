@@ -87,7 +87,9 @@ namespace utility::graphic
 
 	std::string Model::getMaterialName() const
 	{
-		return "default_material"; // Placeholder: Replace with actual material name retrieval logic if available
+		return "default_material";	  // Placeholder: Replace with actual
+									  // material name retrieval logic if
+									  // available
 	}
 
 	///////////////////////

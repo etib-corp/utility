@@ -6,6 +6,7 @@
 #include "utility/event/mouse_motion_event.hpp"
 #include "utility/event/mouse_button_event.hpp"
 #include "utility/event/mouse_wheel_event.hpp"
+#include "utility/event/pointer_event.hpp"
 #include "utility/event/text_input_event.hpp"
 #include "utility/math/vector.hpp"
 
@@ -146,4 +147,57 @@ TEST_F(TestEvent, TextInputFactory)
 	auto typed = factory.createTyped();
 	ASSERT_NE(typed, nullptr);
 	EXPECT_TRUE(typed->getText().empty());
+}
+
+TEST_F(TestEvent, PointerDefaults)
+{
+	PointerEvent event;
+	EXPECT_EQ(event.getPointerId(), 0u);
+	EXPECT_EQ(event.getPhase(), PointerEvent::Phase::Unknown);
+	EXPECT_EQ(event.getKind(), PointerEvent::Kind::Unknown);
+	Vector2F zero { 0, 0 };
+	EXPECT_EQ(event.getPosition(), zero);
+	EXPECT_EQ(event.getPressure(), 0.0f);
+	EXPECT_EQ(event.getTimestamp(), 0u);
+}
+
+TEST_F(TestEvent, PointerSetGetChaining)
+{
+	PointerEvent event;
+	Vector2F pos { 10.0f, 20.0f };
+	PointerEvent &ref = event.setPointerId(7)
+							.setPhase(PointerEvent::Phase::Move)
+							.setKind(PointerEvent::Kind::Touch)
+							.setPosition(pos)
+							.setPressure(0.75f)
+							.setTimestamp(1234);
+	EXPECT_EQ(&ref, &event);
+	EXPECT_EQ(event.getPointerId(), 7u);
+	EXPECT_EQ(event.getPhase(), PointerEvent::Phase::Move);
+	EXPECT_EQ(event.getKind(), PointerEvent::Kind::Touch);
+	EXPECT_EQ(event.getPosition(), pos);
+	EXPECT_EQ(event.getPressure(), 0.75f);
+	EXPECT_EQ(event.getTimestamp(), 1234u);
+}
+
+TEST_F(TestEvent, PointerFactory)
+{
+	PointerEvent::Factory factory;
+	auto base = factory.create();
+	ASSERT_NE(base, nullptr);
+	EXPECT_NE(std::dynamic_pointer_cast<PointerEvent>(base), nullptr);
+
+	auto typed = factory.createTyped();
+	ASSERT_NE(typed, nullptr);
+	EXPECT_EQ(typed->getPhase(), PointerEvent::Phase::Unknown);
+}
+
+TEST_F(TestEvent, PointerStream)
+{
+	PointerEvent event;
+	event.setPointerId(3).setPhase(PointerEvent::Phase::Cancel);
+	std::ostringstream ss;
+	ss << event;
+	EXPECT_NE(ss.str().find("PointerEvent"), std::string::npos);
+	EXPECT_NE(ss.str().find("phase: 4"), std::string::npos);
 }

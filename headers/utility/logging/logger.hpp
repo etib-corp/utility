@@ -66,9 +66,9 @@ namespace utility::logging
 	 * that warnings and errors reach the console promptly.
 	 */
 	enum class FlushPolicy {
-		BUFFERED,	///< Buffer debug/info; flush warnings/errors (default)
-		ALWAYS,		///< Flush after every message (legacy behavior)
-		NEVER		///< Never flush except on destruction
+		BUFFERED,	 ///< Buffer debug/info; flush warnings/errors (default)
+		ALWAYS,		 ///< Flush after every message (legacy behavior)
+		NEVER		 ///< Never flush except on destruction
 	};
 
 	/**
@@ -207,9 +207,10 @@ namespace utility::logging
 				if (!_active || !_logger || !_stream) {
 					return;
 				}
-				// `str() &&` (C++20) moves the buffer out of the stream, avoiding
-				// a copy; the stream is not read again afterwards. On toolchains
-				// without the rvalue overload this falls back to a copy.
+				// `str() &&` (C++20) moves the buffer out of the stream,
+				// avoiding a copy; the stream is not read again afterwards. On
+				// toolchains without the rvalue overload this falls back to a
+				// copy.
 				LogRecord record {
 					.level		= _level,
 					.message	= std::move(*_stream).str(),

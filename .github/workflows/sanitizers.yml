@@ -84,7 +84,7 @@ jobs:
       - name: Run tests
         run: >
           ctest
-          --test-dir ${{ github.workspace }}/build
+          --test-dir ${{ github.workspace }}/build/tests
           --output-on-failure
 
       - name: Generate coverage report
@@ -92,6 +92,7 @@ jobs:
           lcov
           --capture
           --directory ${{ github.workspace }}/build
+          --base-directory ${{ github.workspace }}
           --output-file coverage.info
           --no-external
           --ignore-errors unused

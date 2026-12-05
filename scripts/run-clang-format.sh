@@ -12,11 +12,14 @@ ROOT_DIR="$( cd "$SCRIPT_DIR/.." && pwd )"
 
 echo "Formatting all C++ files in $ROOT_DIR..."
 
-# Find and format all .cpp and .hpp files recursively from the root directory
+# Find and format all first-party .cpp and .hpp files recursively from the
+# root directory. Vendored code under third_party/ is intentionally skipped.
 find "$ROOT_DIR" -type f \( -name "*.cpp" -o -name "*.hpp" \) \
     -not -path "*/\.*" \
     -not -path "*/build/*" \
+    -not -path "*/build-*/*" \
     -not -path "*/cmake_build/*" \
+    -not -path "*/third_party/*" \
     -not -path "*/.git/*" \
     -exec clang-format -i {} \;
 

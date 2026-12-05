@@ -74,7 +74,8 @@ TEST_F(TestTransform, ModelMatrixComposesTranslationRotationAndScale)
 TEST_F(TestTransform, RenderableModelMatrixMatchesItsPose)
 {
 	Primitive primitive(std::vector<Mesh> {});
-	const PoseF pose(PositionF(4.0f, 5.0f, 6.0f), OrientationF(0.0f, 0.0f, 0.0f, 1.0f));
+	const PoseF pose(PositionF(4.0f, 5.0f, 6.0f),
+					 OrientationF(0.0f, 0.0f, 0.0f, 1.0f));
 	primitive.setPose(pose);
 
 	expectMatrixNear(primitive.getModelMatrix(), poseToMatrix(pose));
