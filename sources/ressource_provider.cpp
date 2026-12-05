@@ -207,7 +207,11 @@ namespace utility
 	{
 		auto it = _elementsIDs.find(resolvePath(materialName));
 
-		if (it != _elementsIDs.end()) {
+		// _elementsIDs indexes every resource kind by name, so an id that
+		// belongs to a texture, model, shader or code points must not be
+		// reported as a material id.
+		if (it != _elementsIDs.end()
+			&& _materials.find(it->second) != _materials.end()) {
 			return it->second;
 		}
 
