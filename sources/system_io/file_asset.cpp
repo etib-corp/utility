@@ -107,27 +107,41 @@ size_t utility::File::read(std::string &str, size_t size, size_t count)
 
 int utility::File::seek(long offset, Seek whence)
 {
-	long newPos = 0;
+	size_t base = 0;
 
 	switch (whence) {
 		case File::Seek::SET:
-			newPos = offset;
+			base = 0;
 			break;
 		case File::Seek::CUR:
-			newPos = static_cast<long>(_pos) + offset;
+			base = _pos;
 			break;
 		case File::Seek::END:
-			newPos = static_cast<long>(_content.size()) + offset;
+			base = _content.size();
 			break;
 		default:
 			return -1;
 	}
 
-	if (newPos < 0) {
-		return -1;
+	base = std::min(base, _content.size());
+
+	if (offset < 0) {
+		// Negating LONG_MIN is not representable, so derive the magnitude
+		// from the (representable) negated increment instead.
+		const size_t distance = static_cast<size_t>(-(offset + 1)) + 1;
+
+		if (distance > base) {
+			return -1;
+		}
+
+		_pos = base - distance;
+		return 0;
 	}
 
-	_pos = std::min(static_cast<size_t>(newPos), _content.size());
+	const size_t distance = static_cast<size_t>(offset);
+
+	_pos =
+		distance > _content.size() - base ? _content.size() : base + distance;
 	return 0;
 }
 

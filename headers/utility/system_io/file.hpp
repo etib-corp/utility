@@ -112,6 +112,10 @@ namespace utility
 		 * @param offset The offset to seek to.
 		 * @param whence The seek mode (SET, CUR, END).
 		 * @return 0 on success, -1 on failure.
+		 *
+		 * Positions past the end of the content are clamped to the end of the
+		 * content. Positions before the beginning of the content fail with -1
+		 * and leave the current position unchanged.
 		 */
 		int seek(long offset, Seek whence);
 
