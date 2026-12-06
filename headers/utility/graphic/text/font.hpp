@@ -118,6 +118,9 @@ namespace utility::graphic
 		 * text. It is used in text layout calculations to determine the spacing
 		 * between lines of text.
 		 *
+		 * The value is available before glyphs are rasterized, so multiline
+		 * layout can reserve space for empty lines.
+		 *
 		 * @param fontSize The font size for which to retrieve the line height.
 		 * @return The line height for the specified font size.
 		 */
@@ -144,10 +147,13 @@ namespace utility::graphic
 											 const codePointString &codePoints);
 
 		/**
-		 * @brief Measure the bounding size of a string of code points without
-		 * rasterizing or mutating any glyph atlas.
+		 * @brief Measure the bounding size of a single line of code points
+		 * without rasterizing or mutating any glyph atlas.
 		 *
-		 * This is a side-effect-free measurement based on glyph metrics.
+		 * This is a side-effect-free measurement based on glyph metrics. It
+		 * does not interpret line breaks; callers that support multiline text
+		 * must measure each line separately.
+		 *
 		 * @param fontSize The font size to measure with.
 		 * @param codePoints The code points to measure.
 		 * @return The width and height (in pixels) the text would occupy.

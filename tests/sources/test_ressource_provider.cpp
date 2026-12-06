@@ -63,8 +63,8 @@ namespace tests::utility
 		}
 
 		// Exposes the protected mutation hook so the version counter can be
-		// exercised without a real font asset: FreeType rejects synthetic font
-		// data and the repository ships no font fixture.
+		// exercised without rasterizing a real font: FreeType rejects
+		// synthetic font data.
 		class ExposedRessourceProvider: public ::utility::RessourceProvider
 		{
 			public:

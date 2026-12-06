@@ -90,6 +90,11 @@ namespace utility::graphic
 		 * content, font, or font size changes. It uses the Font class to
 		 * retrieve the necessary glyph information and constructs a new Mesh
 		 * object that represents the geometry of the text for rendering.
+		 *
+		 * Line feeds split the content into lines. Each line starts at the
+		 * left edge of the text and is placed one line height below the
+		 * previous line. Carriage returns are ignored so CRLF content is
+		 * treated as a single line break.
 		 */
 		void updateMesh(void);
 
@@ -215,6 +220,11 @@ namespace utility::graphic
 		 * Font class to retrieve the glyph information for the text content and
 		 * computes the overall width and height of the text as it would be
 		 * rendered, which can be useful for layout and positioning purposes.
+		 *
+		 * The width is the width of the widest line. The height covers all
+		 * lines, including the spacing between them, so it matches the
+		 * multiline layout produced by updateMesh().
+		 *
 		 * @return A SizeF containing the width and height of the rendered
 		 * text.
 		 */
