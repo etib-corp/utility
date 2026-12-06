@@ -1,5 +1,7 @@
 #include "graphic/test_code_points.hpp"
 
+#include <stdexcept>
+
 #include "utility/graphic/text/code_points.hpp"
 
 using namespace utility::graphic;
@@ -43,6 +45,33 @@ TEST_F(TestCodePoints, ToUtf8ThreeByte)
 TEST_F(TestCodePoints, ToUtf8FourByte)
 {
 	EXPECT_EQ(CodePoints::toUtf8(0x1F600), std::string("\xF0\x9F\x98\x80"));
+}
+
+TEST_F(TestCodePoints, ToUtf8AcceptsBoundaryScalarValues)
+{
+	EXPECT_EQ(CodePoints::toUtf8(0xD7FF), std::string("\xED\x9F\xBF"));
+	EXPECT_EQ(CodePoints::toUtf8(0xE000), std::string("\xEE\x80\x80"));
+	EXPECT_EQ(CodePoints::toUtf8(0x10FFFF), std::string("\xF4\x8F\xBF\xBF"));
+}
+
+TEST_F(TestCodePoints, ToUtf8RejectsSurrogates)
+{
+	EXPECT_THROW(static_cast<void>(CodePoints::toUtf8(0xD800)),
+				 std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(CodePoints::toUtf8(0xDBFF)),
+				 std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(CodePoints::toUtf8(0xDC00)),
+				 std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(CodePoints::toUtf8(0xDFFF)),
+				 std::invalid_argument);
+}
+
+TEST_F(TestCodePoints, ToUtf8RejectsValuesAboveMaxScalar)
+{
+	EXPECT_THROW(static_cast<void>(CodePoints::toUtf8(0x110000)),
+				 std::invalid_argument);
+	EXPECT_THROW(static_cast<void>(CodePoints::toUtf8(0xFFFFFFFF)),
+				 std::invalid_argument);
 }
 
 TEST_F(TestCodePoints, MalformedLinesAreSkipped)
