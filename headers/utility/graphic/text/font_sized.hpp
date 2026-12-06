@@ -9,6 +9,7 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 
 #include <utility/graphic/texture.hpp>
 
@@ -31,6 +32,31 @@ namespace utility::graphic
 	class FontSized
 	{
 		public:
+		/**
+		 * @brief Line metrics of a face at a specific font size.
+		 *
+		 * Values are expressed in pixels. The descender is reported as a
+		 * positive distance below the baseline, matching the value returned by
+		 * Font::getDescender.
+		 */
+		struct Metrics {
+			/**
+			 * @brief Distance from the baseline to the top of the line.
+			 */
+			float ascender = 0.0f;
+
+			/**
+			 * @brief Positive distance from the baseline to the bottom of the
+			 * line.
+			 */
+			float descender = 0.0f;
+
+			/**
+			 * @brief Vertical distance between two consecutive baselines.
+			 */
+			float lineHeight = 0.0f;
+		};
+
 		/**
 		 * @brief Constructs a FontSized object for a specific font size and
 		 * corresponding FreeType face.
@@ -118,6 +144,23 @@ namespace utility::graphic
 		 * bearing, advance, and texture coordinates in the atlas.
 		 */
 		std::vector<Glyph> generateGlyphs(const codePointString &codePoints);
+
+		/**
+		 * @brief Compute the line metrics of a face without allocating an
+		 * atlas or rasterizing a glyph.
+		 *
+		 * The face's pixel size is set to @p fontSize as a side effect, which
+		 * is the same setup glyph rasterization performs before loading a
+		 * glyph. This makes the metrics available for layout before any code
+		 * point is processed.
+		 *
+		 * @param fontSize The font size in pixels.
+		 * @param face The FreeType face handle (kept opaque).
+		 * @return The line metrics, or std::nullopt when the face is invalid
+		 * or its pixel size cannot be applied.
+		 */
+		static std::optional<Metrics> measureMetrics(uint32_t fontSize,
+													 void *face);
 
 		/**
 		 * @brief Compute glyph metrics for a code point without rasterizing or
