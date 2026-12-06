@@ -121,6 +121,21 @@ namespace utility::graphic
 			return _type;
 		}
 
+		/**
+		 * @brief Resize the texture to the given dimensions.
+		 *
+		 * The overlapping top-left region keeps its pixel data while any new
+		 * area is zero-filled. For font atlases each pixel is one grayscale
+		 * byte; other texture types use four bytes per pixel (RGBA).
+		 *
+		 * The width and height are updated together with the pixel buffer so
+		 * the `width() * height()` invariant always holds.
+		 *
+		 * @param width The new width in pixels.
+		 * @param height The new height in pixels.
+		 */
+		void resize(uint32_t width, uint32_t height);
+
 		protected:
 		/**
 		 * @brief The corresponding pixel data for this texture, stored as a
