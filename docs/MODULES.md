@@ -87,6 +87,11 @@ Rendering-friendly data types.
   in the meantime.
 - Assets such as materials, models, shaders, and textures are usually loaded
   through `utility::RessourceProvider` rather than constructed directly.
+- A `Font` can be built from several assets; the first one is the primary face
+  and the only source of layout metrics (`getAscender`, `getDescender`,
+  `getLineHeight`). The remaining assets are fallbacks that only supply glyphs
+  the primary face lacks, so pass the face that should drive line spacing
+  first, or build one `Font` per face.
 - `RessourceProvider` resolves every asset path through an optional base path;
   without one, paths are relative to the process working directory. Missing
   required assets (including the built-in `textures/default_texture.png` used
