@@ -67,6 +67,8 @@ namespace utility::graphic
 		 *
 		 * @param codePoint The Unicode code point to convert.
 		 * @return A UTF-8 string representing the code point.
+		 * @throws std::invalid_argument if codePoint is a surrogate
+		 * (U+D800 to U+DFFF) or greater than U+10FFFF.
 		 */
 		[[nodiscard]] static std::string toUtf8(uint32_t codePoint);
 

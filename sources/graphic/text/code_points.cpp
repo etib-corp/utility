@@ -7,6 +7,7 @@
 
 #include <charconv>
 #include <sstream>
+#include <stdexcept>
 #include <utility/graphic/text/code_points.hpp>
 
 namespace utility::graphic
@@ -56,6 +57,13 @@ namespace utility::graphic
 
 	std::string CodePoints::toUtf8(uint32_t codePoint)
 	{
+		// UTF-8 only encodes Unicode scalar values: surrogates and values
+		// above U+10FFFF cannot be represented.
+		if (codePoint > 0x10FFFF
+			|| (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+			throw std::invalid_argument(
+				"Code point is not a valid Unicode scalar value");
+		}
 		std::string result;
 		if (codePoint <= 0x7F) {
 			result.push_back(static_cast<char>(codePoint));
