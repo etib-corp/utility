@@ -141,6 +141,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `RessourceProvider` model loaders (`loadModel()`, both
+  `loadModelFromAsset()` overloads, `loadObj()` and `loadObjFromAsset()`) now
+  record each loaded model in `_elementsIDs` under its asset path, so repeated
+  loads return the cached model instead of reparsing the OBJ. `loadModel()`
+  and `loadObj()` no longer register a second `_models` entry per call.
 - `RessourceProvider::getDefaultMaterialID()` and `getMeshMaterialID()` no
   longer dereference a null asset when `textures/default_texture.png` cannot
   be loaded (reported downstream as a SIGSEGV in etib-corp/evan#160). Both
