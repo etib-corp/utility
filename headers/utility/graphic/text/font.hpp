@@ -92,9 +92,16 @@ namespace utility::graphic
 		 * highest point of the font. It is used in text layout calculations to
 		 * determine the vertical positioning of text.
 		 *
+		 * Metrics are resolved from the primary face, which is the first asset
+		 * passed to the constructor. Any additional asset only supplies glyphs
+		 * the primary face lacks: fallbacks never change the reported metrics.
+		 * When several faces should share one baseline, make the face that
+		 * drives layout metrics the first asset, or build one Font per face.
+		 *
 		 * @param fontSize The font size for which to retrieve the ascender
 		 * value.
-		 * @return The ascender value for the specified font size.
+		 * @return The ascender value in pixels, or 0 when no face is loaded or
+		 * the size cannot be applied.
 		 */
 		float getAscender(uint32_t fontSize) const;
 
@@ -105,9 +112,14 @@ namespace utility::graphic
 		 * lowest point of the font. It is used in text layout calculations to
 		 * determine the vertical positioning of text.
 		 *
+		 * Like getAscender, the value is resolved from the primary face and is
+		 * unaffected by fallback assets.
+		 *
 		 * @param fontSize The font size for which to retrieve the descender
 		 * value.
-		 * @return The descender value for the specified font size.
+		 * @return The descender value in pixels as a positive distance below
+		 * the baseline, or 0 when no face is loaded or the size cannot be
+		 * applied.
 		 */
 		float getDescender(uint32_t fontSize) const;
 
@@ -118,8 +130,12 @@ namespace utility::graphic
 		 * text. It is used in text layout calculations to determine the spacing
 		 * between lines of text.
 		 *
+		 * Like getAscender, the value is resolved from the primary face and is
+		 * unaffected by fallback assets.
+		 *
 		 * @param fontSize The font size for which to retrieve the line height.
-		 * @return The line height for the specified font size.
+		 * @return The line height in pixels, or 0 when no face is loaded or
+		 * the size cannot be applied.
 		 */
 		float getLineHeight(uint32_t fontSize) const;
 
@@ -226,6 +242,22 @@ namespace utility::graphic
 		 * the specified Unicode code point.
 		 */
 		std::string _getFaceNameForGlyph(uint32_t codePoint) const;
+
+		/**
+		 * @brief Retrieves the face used to resolve line metrics.
+		 *
+		 * @return The handle of the primary face (the first asset passed to the
+		 * constructor), or nullptr when no face was loaded.
+		 */
+		void *_getPrimaryFace(void) const;
+
+		/**
+		 * @brief Path of the primary face, i.e. the first loaded asset.
+		 *
+		 * Line metrics are always resolved from this face. The remaining faces
+		 * only contribute glyphs the primary face lacks.
+		 */
+		std::string _primaryFaceName;
 
 		/**
 		 * @brief FreeType library instance used for managing font resources.

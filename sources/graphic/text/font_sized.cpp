@@ -39,13 +39,16 @@ namespace utility::graphic
 			throw std::runtime_error("Invalid FreeType face");
 		}
 
-		if (FT_Set_Pixel_Sizes(ftFace, 0, _fontSize) != 0) {
+		const std::optional<Metrics> metrics =
+			measureMetrics(_fontSize, ftFace);
+
+		if (!metrics) {
 			throw std::runtime_error("FT_Set_Pixel_Sizes failed");
 		}
 
-		_ascender	= ftFace->size->metrics.ascender / 64.0f;
-		_descender	= std::abs(ftFace->size->metrics.descender / 64.0f);
-		_lineHeight = ftFace->size->metrics.height / 64.0f;
+		_ascender	= metrics->ascender;
+		_descender	= metrics->descender;
+		_lineHeight = metrics->lineHeight;
 
 		_generatedAtlas = std::make_shared<Texture>(
 			_atlasWidth, _atlasHeight, Texture::TextureType::FontAtlas);
@@ -156,6 +159,19 @@ namespace utility::graphic
 		}
 
 		return glyphs;
+	}
+
+	std::optional<FontSized::Metrics>
+		FontSized::measureMetrics(uint32_t fontSize, void *face)
+	{
+		FT_Face ftFace = static_cast<FT_Face>(face);
+		if (!ftFace || FT_Set_Pixel_Sizes(ftFace, 0, fontSize) != 0) {
+			return std::nullopt;
+		}
+
+		return Metrics { ftFace->size->metrics.ascender / 64.0f,
+						 std::abs(ftFace->size->metrics.descender / 64.0f),
+						 ftFace->size->metrics.height / 64.0f };
 	}
 
 	Glyph FontSized::measureGlyph(uint32_t codePoint) const

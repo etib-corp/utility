@@ -8,6 +8,7 @@
 #include <utility/graphic/text/font.hpp>
 
 #include <algorithm>
+#include <optional>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -20,6 +21,10 @@ namespace utility::graphic
 		// Initialize FreeType library
 		if (FT_Init_FreeType(reinterpret_cast<FT_Library *>(&_ftLibrary))) {
 			throw std::runtime_error("Could not initialize FreeType library.");
+		}
+
+		if (!fontAssets.empty()) {
+			_primaryFaceName = fontAssets.front().path();
 		}
 
 		for (const auto &fontAsset: fontAssets) {
@@ -60,29 +65,26 @@ namespace utility::graphic
 
 	float Font::getAscender(uint32_t fontSize) const
 	{
-		auto fontSizedIt = _sizes.find({ "", fontSize });
-		if (fontSizedIt != _sizes.end()) {
-			return fontSizedIt->second->_ascender;
-		}
-		return 0.0f;
+		const std::optional<FontSized::Metrics> metrics =
+			FontSized::measureMetrics(fontSize, _getPrimaryFace());
+
+		return metrics ? metrics->ascender : 0.0f;
 	}
 
 	float Font::getDescender(uint32_t fontSize) const
 	{
-		auto fontSizedIt = _sizes.find({ "", fontSize });
-		if (fontSizedIt != _sizes.end()) {
-			return fontSizedIt->second->_descender;
-		}
-		return 0.0f;
+		const std::optional<FontSized::Metrics> metrics =
+			FontSized::measureMetrics(fontSize, _getPrimaryFace());
+
+		return metrics ? metrics->descender : 0.0f;
 	}
 
 	float Font::getLineHeight(uint32_t fontSize) const
 	{
-		auto fontSizedIt = _sizes.find({ "", fontSize });
-		if (fontSizedIt != _sizes.end()) {
-			return fontSizedIt->second->_lineHeight;
-		}
-		return 0.0f;
+		const std::optional<FontSized::Metrics> metrics =
+			FontSized::measureMetrics(fontSize, _getPrimaryFace());
+
+		return metrics ? metrics->lineHeight : 0.0f;
 	}
 
 	std::vector<Glyph>
@@ -206,6 +208,17 @@ namespace utility::graphic
 	///////////////////////
 	// Protected Methods //
 	///////////////////////
+
+	void *Font::_getPrimaryFace(void) const
+	{
+		auto faceIt = _faces.find(_primaryFaceName);
+
+		if (faceIt == _faces.end()) {
+			return nullptr;
+		}
+
+		return faceIt->second;
+	}
 
 	std::string Font::_getFaceNameForGlyph(uint32_t codePoint) const
 	{
