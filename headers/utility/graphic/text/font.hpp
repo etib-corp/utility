@@ -156,6 +156,21 @@ namespace utility::graphic
 								   const codePointString &codePoints) const;
 
 		/**
+		 * @brief Retrieves the revision of the font atlas UV mapping for a
+		 * size.
+		 *
+		 * The revision increases when an atlas of the given size grows or is
+		 * regenerated, which changes the normalized UVs of every glyph cached
+		 * for that size. Consumers that keep meshes built from glyph UVs must
+		 * rebuild them when this value changes.
+		 *
+		 * @param fontSize The font size to inspect.
+		 * @return A combined monotonic revision across the atlases of that
+		 * size (zero when no atlas exists yet).
+		 */
+		uint64_t atlasRevision(uint32_t fontSize) const;
+
+		/**
 		 * @brief Retrieves the paths of the loaded font assets.
 		 *
 		 * This method returns a vector of strings containing the paths of the

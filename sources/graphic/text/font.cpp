@@ -8,6 +8,8 @@
 #include <utility/graphic/text/font.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -92,6 +94,12 @@ namespace utility::graphic
 		std::vector<Glyph> glyphs;
 		glyphs.reserve(codePoints.size());
 		std::map<std::string, std::shared_ptr<FontSized>> dirtyFontSizeds;
+		std::map<std::string, std::shared_ptr<FontSized>> usedFontSizeds;
+		std::map<std::string, uint64_t> revisionBefore;
+		std::vector<std::shared_ptr<FontSized>> glyphOwners;
+		std::vector<uint32_t> glyphCodePoints;
+		glyphOwners.reserve(codePoints.size());
+		glyphCodePoints.reserve(codePoints.size());
 
 		for (const auto &codePoint: codePoints) {
 			const std::string faceName = _getFaceNameForGlyph(codePoint);
@@ -113,10 +121,36 @@ namespace utility::graphic
 				fontSized = fontSizedIt->second;
 			}
 
+			usedFontSizeds.emplace(faceName, fontSized);
+			revisionBefore.emplace(faceName, fontSized->atlasRevision());
+
 			const bool hadGlyph = fontSized->hasGlyph(codePoint);
 			glyphs.push_back(fontSized->generateGlyph(codePoint));
+			glyphOwners.push_back(fontSized);
+			glyphCodePoints.push_back(codePoint);
 			if (!hadGlyph) {
 				dirtyFontSizeds[faceName] = fontSized;
+			}
+		}
+
+		// An atlas may grow while this batch is generated, which changes the
+		// UVs of every previously cached glyph. Refresh the copies handed to
+		// the caller so the mesh built from them stays valid.
+		bool uvChanged = false;
+		for (const auto &[faceName, revision]: revisionBefore) {
+			if (usedFontSizeds.at(faceName)->atlasRevision() != revision) {
+				uvChanged = true;
+				break;
+			}
+		}
+
+		if (uvChanged) {
+			for (std::size_t i = 0; i < glyphs.size(); ++i) {
+				const std::optional<Glyph> cached =
+					glyphOwners[i]->cachedGlyph(glyphCodePoints[i]);
+				if (cached) {
+					glyphs[i] = *cached;
+				}
 			}
 		}
 
@@ -167,6 +201,17 @@ namespace utility::graphic
 
 		return math::Vector2F { static_cast<float>(width),
 								static_cast<float>(maxTop + maxBottom) };
+	}
+
+	uint64_t Font::atlasRevision(uint32_t fontSize) const
+	{
+		uint64_t revision = 0;
+		for (const auto &[key, fontSized]: _sizes) {
+			if (key.fontSize == fontSize && fontSized) {
+				revision += fontSized->atlasRevision();
+			}
+		}
+		return revision;
 	}
 
 	std::vector<std::string> Font::getFontPaths(void) const
