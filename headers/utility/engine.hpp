@@ -41,6 +41,7 @@
 #include <utility/math/vector.hpp>
 
 #include <utility/event/event.hpp>
+#include <utility/event/text_input_request.hpp>
 
 namespace utility
 {
@@ -237,6 +238,44 @@ namespace utility
 		 * objects in the renderer.
 		 */
 		virtual void update(void) = 0;
+
+		/**
+		 * @brief Ask the host to show its on-screen keyboard for a field.
+		 *
+		 * The engine calls this when a text field gains focus. The request
+		 * carries the current UTF-8 text, the selection and the preferred
+		 * keyboard layout so the host can seed its keyboard.
+		 *
+		 * The default implementation does nothing, which keeps engines
+		 * without soft-keyboard support valid; call isTextInputAvailable() to
+		 * detect that case. Whether or not the host shows a keyboard,
+		 * committed text is still delivered through
+		 * utility::event::TextInputEvent and incremental editing state through
+		 * utility::event::TextEditingEvent, so fields remain editable with a
+		 * physical keyboard.
+		 *
+		 * @param request Snapshot of the focused field.
+		 */
+		virtual void
+			requestTextInput(const utility::event::TextInputRequest &request);
+
+		/**
+		 * @brief Ask the host to hide its on-screen keyboard.
+		 *
+		 * The engine calls this when the focused field loses focus or when the
+		 * scene owning it is torn down. The default implementation does
+		 * nothing.
+		 */
+		virtual void cancelTextInput(void);
+
+		/**
+		 * @brief Check whether the host can display an on-screen keyboard.
+		 *
+		 * @return False by default, meaning requestTextInput() and
+		 * cancelTextInput() have no effect and text must come from a physical
+		 * keyboard.
+		 */
+		virtual bool isTextInputAvailable(void) const;
 	};
 
 	/**

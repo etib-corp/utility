@@ -55,6 +55,33 @@ consumers should handle `PointerEvent` and ignore any synthesized mouse
 events for the same input. When a platform emits both families, handle one
 path per physical input to avoid double processing.
 
+## Text Input Model
+
+`utility::Engine` is the only path from the UI to the host, so it also carries
+the soft-keyboard requests:
+
+- `Engine::requestTextInput(const utility::event::TextInputRequest &)` asks
+  the host to show its on-screen keyboard for the focused field. The request
+  carries the current UTF-8 text, the selection as byte offsets into that text,
+  and a preferred layout (`TextInputRequest::InputType::Text`, `Number` or
+  `Multiline`). Hosts clamp selections that do not fit the text.
+- `Engine::cancelTextInput()` asks the host to hide the keyboard. Call it when
+  the field loses focus or when the scene that owns it is torn down.
+- `Engine::isTextInputAvailable()` reports whether the host can show an
+  on-screen keyboard at all.
+
+All three are virtual with a default no-op and a `false` result, so engines
+without soft-keyboard support remain valid. A field must not assume that a
+keyboard is shown, and a request is only a snapshot: the field keeps owning
+its text and selection state.
+
+Text does not flow back through these methods. Committed text is delivered as
+`utility::event::TextInputEvent` and incremental IME/dead-key state as
+`utility::event::TextEditingEvent`, whichever keyboard produced it. A field
+therefore stays editable on hosts where `isTextInputAvailable()` is `false`,
+and a host that mirrors on-screen input through those events must not let the
+field re-request the keyboard on every keystroke.
+
 ## Layer Ownership
 
 Utility sits at the bottom of the dependency stack. Higher layers (engine, UI,

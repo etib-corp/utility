@@ -32,6 +32,7 @@ set(UTILITY_SOURCES
     sources/event/quit_event.cpp
     sources/event/text_editing_event.cpp
     sources/event/text_input_event.cpp
+    sources/event/text_input_request.cpp
     sources/graphic/color.cpp
     sources/graphic/field_of_view.cpp
     sources/graphic/material.cpp
