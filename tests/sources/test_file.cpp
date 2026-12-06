@@ -1,6 +1,7 @@
 #include "test_file.hpp"
 
 #include <cstddef>
+#include <limits>
 
 #include "utility/system_io/file.hpp"
 
@@ -106,6 +107,53 @@ namespace tests::utility
 	{
 		File file("/tmp/asset.bin", "abcdef");
 		EXPECT_EQ(file.seek(-5, File::Seek::SET), -1);
+		EXPECT_EQ(file.tell(), 0);
+	}
+
+	TEST_F(TestFile, SeekCurrentOffsetOverflowClampsAtEnd)
+	{
+		File file("/tmp/asset.bin", "abcdef");
+		file.seek(2, File::Seek::SET);
+		EXPECT_EQ(file.seek(std::numeric_limits<long>::max(), File::Seek::CUR),
+				  0);
+		EXPECT_EQ(file.tell(), file.size());
+	}
+
+	TEST_F(TestFile, SeekCurrentOffsetUnderflowRejected)
+	{
+		File file("/tmp/asset.bin", "abcdef");
+		file.seek(2, File::Seek::SET);
+		EXPECT_EQ(file.seek(std::numeric_limits<long>::min(), File::Seek::CUR),
+				  -1);
+		EXPECT_EQ(file.tell(), 2);
+	}
+
+	TEST_F(TestFile, SeekEndOffsetOverflowClampsAtEnd)
+	{
+		File file("/tmp/asset.bin", "abcdef");
+		EXPECT_EQ(file.seek(std::numeric_limits<long>::max(), File::Seek::END),
+				  0);
+		EXPECT_EQ(file.tell(), file.size());
+	}
+
+	TEST_F(TestFile, SeekEndOffsetUnderflowRejected)
+	{
+		File file("/tmp/asset.bin", "abcdef");
+		EXPECT_EQ(file.seek(std::numeric_limits<long>::min(), File::Seek::END),
+				  -1);
+		EXPECT_EQ(file.tell(), 0);
+	}
+
+	TEST_F(TestFile, SeekToContentBounds)
+	{
+		File file("/tmp/asset.bin", "abcdef");
+		EXPECT_EQ(file.seek(-6, File::Seek::END), 0);
+		EXPECT_EQ(file.tell(), 0);
+		EXPECT_EQ(file.seek(6, File::Seek::CUR), 0);
+		EXPECT_EQ(file.tell(), 6);
+		EXPECT_EQ(file.seek(-6, File::Seek::CUR), 0);
+		EXPECT_EQ(file.tell(), 0);
+		EXPECT_EQ(file.seek(-1, File::Seek::CUR), -1);
 		EXPECT_EQ(file.tell(), 0);
 	}
 
