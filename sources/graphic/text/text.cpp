@@ -23,12 +23,48 @@
 #include <utility/graphic/text/text.hpp>
 #include <utility/graphic/size.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace utility::graphic
 {
+	namespace
+	{
+		constexpr uint32_t LINE_FEED	   = 0x0A;
+		constexpr uint32_t CARRIAGE_RETURN = 0x0D;
+
+		/**
+		 * @brief Splits code points into lines on line feeds.
+		 *
+		 * Carriage returns are dropped so CRLF content does not emit a glyph
+		 * for the control character. An empty trailing line is preserved so
+		 * measurement accounts for content ending with a newline.
+		 */
+		std::vector<codePointString>
+			splitLines(const codePointString &codePoints)
+		{
+			std::vector<codePointString> lines;
+			codePointString currentLine;
+
+			for (const uint32_t codePoint: codePoints) {
+				if (codePoint == LINE_FEED) {
+					lines.push_back(std::move(currentLine));
+					currentLine.clear();
+					continue;
+				}
+				if (codePoint == CARRIAGE_RETURN) {
+					continue;
+				}
+				currentLine.push_back(codePoint);
+			}
+
+			lines.push_back(std::move(currentLine));
+
+			return lines;
+		}
+	}	 // namespace
 	Text::Text(std::shared_ptr<RessourceProvider> ressourceProvider,
 			   const PoseF &pose, const Color32Bit &color,
 			   const std::string &content, uint32_t fontSize,
@@ -96,12 +132,28 @@ namespace utility::graphic
 	{
 		graphic::SizeF dimensions({ 0.0, 0.0 });
 
-		std::vector<uint32_t> codepoints = utf8ToCodepoints(_content);
-		const math::Vector2F measured =
-			_font->measureText(_fontSize, codepoints);
+		const std::vector<codePointString> lines =
+			splitLines(utf8ToCodepoints(_content));
 
-		dimensions.setWidth(measured[0]);
-		dimensions.setHeight(measured[1]);
+		double width			 = 0.0;
+		double lineContentHeight = 0.0;
+
+		for (const auto &line: lines) {
+			const math::Vector2F measured = _font->measureText(_fontSize, line);
+
+			width = std::max(width, static_cast<double>(measured[0]));
+			lineContentHeight =
+				std::max(lineContentHeight, static_cast<double>(measured[1]));
+		}
+
+		double height = lineContentHeight;
+		if (lines.size() > 1) {
+			height += static_cast<double>(lines.size() - 1)
+				* static_cast<double>(_font->getLineHeight(_fontSize));
+		}
+
+		dimensions.setWidth(static_cast<float>(width));
+		dimensions.setHeight(static_cast<float>(height));
 
 		getLogger().debug() << "Calculated text dimensions for content '"
 							<< _content << "' with font size " << _fontSize
@@ -125,54 +177,66 @@ namespace utility::graphic
 		// not baked into positions or normals here.
 		const math::Vector3F localNormal { 0.0f, 0.0f, -1.0f };
 
-		uint32_t indexOffset			 = 0;
-		std::vector<uint32_t> codepoints = utf8ToCodepoints(_content);
-		std::vector<Glyph> glyphs =
-			_font->processCodePoints(_fontSize, codepoints);
+		uint32_t indexOffset = 0;
+		const std::vector<codePointString> lines =
+			splitLines(utf8ToCodepoints(_content));
 
-		double penX		= 0.0;
-		double baseline = std::round(_font->getAscender(_fontSize));
+		std::vector<std::vector<Glyph>> lineGlyphs;
+		lineGlyphs.reserve(lines.size());
 
-		for (const auto &g: glyphs) {
-			const float xpos =
-				static_cast<float>(std::round(penX + g.bearing[VEC_X]));
-			const float ypos =
-				static_cast<float>(std::round(-baseline + g.bearing[VEC_Y]));
+		for (const auto &line: lines) {
+			lineGlyphs.push_back(_font->processCodePoints(_fontSize, line));
+		}
 
-			const float w = g.size[VEC_X];
-			const float h = g.size[VEC_Y];
+		double baseline			= std::round(_font->getAscender(_fontSize));
+		const double lineHeight = _font->getLineHeight(_fontSize);
 
-			VertexF v0(PositionF(xpos, ypos, 0.0f), localNormal,
-					   math::Vector2F({ g.uvMin[VEC_X], g.uvMin[VEC_Y] }),
-					   _color);
+		for (const auto &glyphs: lineGlyphs) {
+			double penX = 0.0;
 
-			VertexF v1(PositionF(xpos, ypos - h, 0.0f), localNormal,
-					   math::Vector2F({ g.uvMin[VEC_X], g.uvMax[VEC_Y] }),
-					   _color);
+			for (const auto &g: glyphs) {
+				const float xpos =
+					static_cast<float>(std::round(penX + g.bearing[VEC_X]));
+				const float ypos = static_cast<float>(
+					std::round(-baseline + g.bearing[VEC_Y]));
 
-			VertexF v2(PositionF(xpos + w, ypos - h, 0.0f), localNormal,
-					   math::Vector2F({ g.uvMax[VEC_X], g.uvMax[VEC_Y] }),
-					   _color);
+				const float w = g.size[VEC_X];
+				const float h = g.size[VEC_Y];
 
-			VertexF v3(PositionF(xpos + w, ypos, 0.0f), localNormal,
-					   math::Vector2F({ g.uvMax[VEC_X], g.uvMin[VEC_Y] }),
-					   _color);
+				VertexF v0(PositionF(xpos, ypos, 0.0f), localNormal,
+						   math::Vector2F({ g.uvMin[VEC_X], g.uvMin[VEC_Y] }),
+						   _color);
 
-			_meshes.front()->addIndex(indexOffset + 0);
-			_meshes.front()->addIndex(indexOffset + 1);
-			_meshes.front()->addIndex(indexOffset + 2);
+				VertexF v1(PositionF(xpos, ypos - h, 0.0f), localNormal,
+						   math::Vector2F({ g.uvMin[VEC_X], g.uvMax[VEC_Y] }),
+						   _color);
 
-			_meshes.front()->addIndex(indexOffset + 0);
-			_meshes.front()->addIndex(indexOffset + 2);
-			_meshes.front()->addIndex(indexOffset + 3);
+				VertexF v2(PositionF(xpos + w, ypos - h, 0.0f), localNormal,
+						   math::Vector2F({ g.uvMax[VEC_X], g.uvMax[VEC_Y] }),
+						   _color);
 
-			_meshes.front()->addVertex(v0);
-			_meshes.front()->addVertex(v1);
-			_meshes.front()->addVertex(v2);
-			_meshes.front()->addVertex(v3);
+				VertexF v3(PositionF(xpos + w, ypos, 0.0f), localNormal,
+						   math::Vector2F({ g.uvMax[VEC_X], g.uvMin[VEC_Y] }),
+						   _color);
 
-			indexOffset += 4;
-			penX += g.advance;
+				_meshes.front()->addIndex(indexOffset + 0);
+				_meshes.front()->addIndex(indexOffset + 1);
+				_meshes.front()->addIndex(indexOffset + 2);
+
+				_meshes.front()->addIndex(indexOffset + 0);
+				_meshes.front()->addIndex(indexOffset + 2);
+				_meshes.front()->addIndex(indexOffset + 3);
+
+				_meshes.front()->addVertex(v0);
+				_meshes.front()->addVertex(v1);
+				_meshes.front()->addVertex(v2);
+				_meshes.front()->addVertex(v3);
+
+				indexOffset += 4;
+				penX += g.advance;
+			}
+
+			baseline += lineHeight;
 		}
 	}
 	std::vector<uint32_t> Text::utf8ToCodepoints(const std::string &str) const
