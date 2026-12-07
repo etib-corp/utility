@@ -148,37 +148,56 @@ namespace utility::graphic
 		double maxTop	 = 0.0;
 		double maxBottom = 0.0;
 
-		for (const auto &codePoint: codePoints) {
-			const std::string faceName = _getFaceNameForGlyph(codePoint);
-			if (faceName.empty()) {
+		for (const auto &metric: measureCodePoints(fontSize, codePoints)) {
+			if (!metric) {
 				continue;
 			}
-			const FontSizedKey key { faceName, fontSize };
-			auto fontSizedIt = _sizes.find(key);
-			if (fontSizedIt == _sizes.end()) {
-				// Not yet rasterized; measure metrics without mutating state.
-				FontSized probe(fontSize, _faces.at(faceName));
-				const Glyph metric = probe.measureGlyph(codePoint);
-				width += metric.advance;
-				maxTop =
-					std::max(maxTop, static_cast<double>(metric.bearing[1]));
-				maxBottom = std::max(
-					maxBottom,
-					static_cast<double>(metric.size[1] - metric.bearing[1]));
-			} else {
-				const Glyph metric =
-					fontSizedIt->second->measureGlyph(codePoint);
-				width += metric.advance;
-				maxTop =
-					std::max(maxTop, static_cast<double>(metric.bearing[1]));
-				maxBottom = std::max(
-					maxBottom,
-					static_cast<double>(metric.size[1] - metric.bearing[1]));
-			}
+			width += metric->advance;
+			maxTop = std::max(maxTop, static_cast<double>(metric->bearing[1]));
+			maxBottom = std::max(
+				maxBottom,
+				static_cast<double>(metric->size[1] - metric->bearing[1]));
 		}
 
 		return math::Vector2F { static_cast<float>(width),
 								static_cast<float>(maxTop + maxBottom) };
+	}
+
+	std::vector<std::optional<Glyph>>
+		Font::measureCodePoints(uint32_t fontSize,
+								const codePointString &codePoints) const
+	{
+		std::vector<std::optional<Glyph>> metrics;
+		metrics.reserve(codePoints.size());
+		std::map<std::string, FontSized> probes;
+
+		for (const auto &codePoint: codePoints) {
+			const std::string faceName = _getFaceNameForGlyph(codePoint);
+			if (faceName.empty()) {
+				metrics.emplace_back(std::nullopt);
+				continue;
+			}
+
+			const FontSizedKey key { faceName, fontSize };
+			auto fontSizedIt = _sizes.find(key);
+			if (fontSizedIt != _sizes.end()) {
+				metrics.emplace_back(
+					fontSizedIt->second->measureGlyph(codePoint));
+				continue;
+			}
+
+			// Not rasterized at this size yet; reuse one probe per face
+			// instead of allocating one per code point.
+			auto probeIt = probes.find(faceName);
+			if (probeIt == probes.end()) {
+				probeIt =
+					probes.try_emplace(faceName, fontSize, _faces.at(faceName))
+						.first;
+			}
+			metrics.emplace_back(probeIt->second.measureGlyph(codePoint));
+		}
+
+		return metrics;
 	}
 
 	std::vector<std::string> Font::getFontPaths(void) const

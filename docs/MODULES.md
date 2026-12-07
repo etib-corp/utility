@@ -73,6 +73,10 @@ Rendering-friendly data types.
 - Types: `Color`, `Pose`, `Position`, `Scale`, `Orientation`, `Vertex`,
   `Mesh`, `Material`, `Shader`, `Texture`, `View`, `Ray`, and text/font types
   (`Font`, `FontSized`, `CodePoints`, `Text`).
+- `Text::setMaxWidth()` enables soft wrapping (word wrap at spaces, hard break
+  for overlong words). `Text::getLayout()` returns the line breaks, glyph
+  placement, measured bounds and caret mapping shared by measurement and mesh
+  generation; caret offsets are Unicode code point indices.
 - Meshes store geometry in local (object) space; world placement comes from the
   pose, not from baked vertex positions. `Renderable::getModelMatrix()` and the
   `transform.hpp` helpers (`poseToMatrix`, `modelMatrix`) convert a pose (and an
