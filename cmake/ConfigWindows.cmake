@@ -1,14 +1,12 @@
 message(STATUS "Windows configuration loaded")
 
 # Set Windows-specific configuration
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
-
-# Ensure we use the DLL runtime
-foreach(flag_var
-    CMAKE_C_FLAGS_RELEASE CMAKE_C_FLAGS_DEBUG
-    CMAKE_CXX_FLAGS_RELEASE CMAKE_CXX_FLAGS_DEBUG)
-    string(REPLACE "/MT" "/MD" ${flag_var} "${${flag_var}}")
-endforeach()
+# Debug configurations must use the debug CRT (/MDd), or an application built
+# against this library in Debug fails to link. Respect a runtime already chosen
+# by an embedding project.
+if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
 
 # Set MSVC-specific compiler flags
 if(MSVC)
