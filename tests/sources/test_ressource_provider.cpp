@@ -288,8 +288,8 @@ namespace tests::utility
 		// The typed overload must share the same cache entry for a path.
 		auto typedAsset = modelAsset("typed.obj");
 		auto typed		= provider.loadModelFromAsset(
-			 typedAsset, ::utility::graphic::Model::ModelType::OBJ,
-			 ::utility::graphic::PoseF(), "model_material");
+			typedAsset, ::utility::graphic::Model::ModelType::OBJ,
+			::utility::graphic::PoseF(), "model_material");
 
 		ASSERT_NE(typed, nullptr);
 		ASSERT_EQ(provider.getModels().size(), 2u);
@@ -478,8 +478,8 @@ namespace tests::utility
 								"v 0 1 0\n"
 								"f 1 2 3\n";
 		auto model			  = provider.loadModelFromAsset(
-			   std::make_shared<File>("inline.obj", obj), graphic::PoseF(),
-			   "texture.png");
+			std::make_shared<File>("inline.obj", obj), graphic::PoseF(),
+			"texture.png");
 
 		ASSERT_NE(model, nullptr);
 
