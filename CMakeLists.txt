@@ -136,6 +136,13 @@ if(NOT BUILD_DOCS_ONLY)
     )
     FetchContent_MakeAvailable(openal)
 
+    # OpenAL promotes -Wundef to an error, but newer Apple SDK headers use
+    # feature macros that may be undefined. Keep the warning without failing
+    # the build on a system header.
+    if(APPLE AND TARGET OpenAL)
+        target_compile_options(OpenAL PRIVATE -Wno-error=undef)
+    endif()
+
     FetchContent_Declare(
         dr_libs
         SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/dr_libs
